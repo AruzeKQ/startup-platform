@@ -3,7 +3,7 @@ import { apiClient } from "../../../services/apiClients";
 export const dashboardApi = {
     // TODO: Implement API calls khi backend đã sẵn sàng
     //
-    // getMyProjects: () => apiClient.get('/projects/my-projects'),
+    getMyProjects: () => apiClient.get('/projects/my-projects'),
     // getProjectDetail: (id) => apiClient.get(`/projects/${id}`),
     // updateProjectStatus: (id, status) => apiClient.put(`/projects/${id}/status`, { status }),
     // deleteProject: (id) => apiClient.delete(`/projects/${id}`),

@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ProjectStatusBadge from './ProjectStatusBadge';
+import { dashboardApi } from '../services/dashboardApi';
 
 // Màu gradient cho logo placeholder
 const LOGO_COLORS = [
@@ -12,81 +13,18 @@ const LOGO_COLORS = [
   'from-amber-500 to-yellow-500',
 ];
 
-// Mock data — thay bằng props thật khi implement logic
-const MOCK_PROJECTS = [
-  {
-    _id: '1',
-    projectName: 'AI Chatbot Platform',
-    companyName: 'StartupABC',
-    location: 'Hà Nội',
-    salary: '15-20M',
-    tags: ['React', 'AI', 'Node.js'],
-    status: 'recruiting',
-    memberCount: 5,
-    postedAt: '30/10/2026',
-    logoInitials: 'AI',
-  },
-  {
-    _id: '2',
-    projectName: 'E-Commerce App',
-    companyName: 'StartupABC',
-    location: 'TP. HCM',
-    salary: '10-15M',
-    tags: ['Node.js', 'MongoDB'],
-    status: 'working',
-    memberCount: 2,
-    postedAt: '24/10/2026',
-    logoInitials: 'EC',
-  },
-  {
-    _id: '3',
-    projectName: 'FinTech Mobile',
-    companyName: 'StartupABC',
-    location: 'Đà Nẵng',
-    salary: '20-25M',
-    tags: ['Flutter', 'Python'],
-    status: 'finished',
-    memberCount: 3,
-    postedAt: '15/10/2026',
-    logoInitials: 'FM',
-  },
-  {
-    _id: '4',
-    projectName: 'Social Media Dashboard',
-    companyName: 'StartupABC',
-    location: 'Remote',
-    salary: '12-18M',
-    tags: ['React', 'Express.js'],
-    status: 'recruiting',
-    memberCount: 1,
-    postedAt: '10/10/2026',
-    logoInitials: 'SM',
-  },
-  {
-    _id: '5',
-    projectName: 'Healthcare Booking',
-    companyName: 'StartupABC',
-    location: 'Hà Nội',
-    salary: '15-22M',
-    tags: ['Java', 'MySQL'],
-    status: 'working',
-    memberCount: 4,
-    postedAt: '05/10/2026',
-    logoInitials: 'HB',
-  },
-  {
-    _id: '6',
-    projectName: 'EdTech Platform',
-    companyName: 'StartupABC',
-    location: 'TP. HCM',
-    salary: '10-14M',
-    tags: ['React', 'MongoDB', 'AI'],
-    status: 'recruiting',
-    memberCount: 0,
-    postedAt: '01/10/2026',
-    logoInitials: 'ET',
-  },
-];
+const [projects, setProjects] = useState([])
+useEffect(() => {
+  const fetchProjects = async () => {
+    try {
+      const response = await dashboardApi.getMyProjects();
+      setProjects(response)
+    } catch (error) {
+      console.log("Đã xảy ra lỗi khi lấy projects về", error)
+    }
+  };
+  fetchProjects();
+}, []);
 
 function ActionMenu({ projectId, isOpen, onToggle }) {
   return (
@@ -178,7 +116,7 @@ function MemberAvatars({ count }) {
   );
 }
 
-export default function ProjectTable({ projects = MOCK_PROJECTS, compact = false, onView, onEdit, onDelete }) {
+export default function ProjectTable({ projects = [], compact = false, onView, onEdit, onDelete }) {
   const [openMenuId, setOpenMenuId] = useState(null);
 
   const handleToggleMenu = (id) => {
