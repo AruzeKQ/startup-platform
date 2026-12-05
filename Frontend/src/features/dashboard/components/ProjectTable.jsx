@@ -1,7 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import ProjectStatusBadge from './ProjectStatusBadge';
-import { dashboardApi } from '../services/dashboardApi';
 
 // Màu gradient cho logo placeholder
 const LOGO_COLORS = [
@@ -13,20 +12,23 @@ const LOGO_COLORS = [
   'from-amber-500 to-yellow-500',
 ];
 
-const [projects, setProjects] = useState([])
-useEffect(() => {
-  const fetchProjects = async () => {
-    try {
-      const response = await dashboardApi.getMyProjects();
-      setProjects(response)
-    } catch (error) {
-      console.log("Đã xảy ra lỗi khi lấy projects về", error)
-    }
-  };
-  fetchProjects();
-}, []);
+function getInitials(name = '') {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return 'PR';
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return (words[0][0] + words[1][0]).toUpperCase();
+}
 
-function ActionMenu({ projectId, isOpen, onToggle }) {
+function formatDate(dateVal) {
+  if (!dateVal) return '—';
+  const date = new Date(dateVal);
+  if (Number.isNaN(date.getTime())) return String(dateVal);
+  return date.toLocaleDateString('vi-VN');
+}
+
+function ActionMenu({ projectId, isOpen, onToggle, onDelete }) {
+  const navigate = useNavigate();
+
   return (
     <div className="relative">
       <button
@@ -39,7 +41,7 @@ function ActionMenu({ projectId, isOpen, onToggle }) {
         ⋮
       </button>
       {isOpen && (
-        <div className="absolute right-0 top-8 bg-white rounded-lg shadow-lg border border-gray-200 py-1 w-48 z-10">
+        <div className="absolute right-0 top-8 bg-white rounded-lg shadow-lg border border-gray-200 py-1 w-48 z-10 text-left">
           <Link
             to={`/dashboard/projects/${projectId}`}
             className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
@@ -47,28 +49,19 @@ function ActionMenu({ projectId, isOpen, onToggle }) {
             👁️ Xem chi tiết
           </Link>
           <button
-            onClick={() => {
-              /* TODO: Implement edit */
-              console.log('TODO: Edit project', projectId);
-            }}
+            onClick={() => navigate(`/dashboard/projects/${projectId}?edit=1`)}
             className="w-full flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer"
           >
             ✏️ Chỉnh sửa
           </button>
           <button
-            onClick={() => {
-              /* TODO: Implement manage members */
-              console.log('TODO: Manage members', projectId);
-            }}
+            onClick={() => navigate(`/dashboard/projects/${projectId}?tab=members`)}
             className="w-full flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer"
           >
             👥 Quản lý thành viên
           </button>
           <button
-            onClick={() => {
-              /* TODO: Implement manage tasks */
-              console.log('TODO: Manage tasks', projectId);
-            }}
+            onClick={() => navigate(`/dashboard/projects/${projectId}?tab=tasks`)}
             className="w-full flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer"
           >
             ✅ Quản lý tasks
@@ -76,8 +69,8 @@ function ActionMenu({ projectId, isOpen, onToggle }) {
           <div className="border-t border-gray-100 my-1"></div>
           <button
             onClick={() => {
-              /* TODO: Implement delete */
-              console.log('TODO: Delete project', projectId);
+              onToggle();
+              if (onDelete) onDelete(projectId);
             }}
             className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 cursor-pointer"
           >
@@ -90,12 +83,12 @@ function ActionMenu({ projectId, isOpen, onToggle }) {
 }
 
 // Avatar stack cho member count
-function MemberAvatars({ count }) {
+function MemberAvatars({ count = 0 }) {
   const colors = ['bg-blue-400', 'bg-pink-400', 'bg-amber-400'];
   const shown = Math.min(count, 3);
   const remaining = count - shown;
 
-  if (count === 0) {
+  if (!count) {
     return <span className="text-xs text-gray-400">—</span>;
   }
 
@@ -116,20 +109,28 @@ function MemberAvatars({ count }) {
   );
 }
 
-export default function ProjectTable({ projects = [], compact = false, onView, onEdit, onDelete }) {
+export default function ProjectTable({ projects = [], compact = false, onDelete }) {
+  const navigate = useNavigate();
   const [openMenuId, setOpenMenuId] = useState(null);
 
   const handleToggleMenu = (id) => {
     setOpenMenuId(openMenuId === id ? null : id);
   };
 
-  // Đóng menu khi click bên ngoài
   const handleTableClick = () => {
     if (openMenuId) setOpenMenuId(null);
   };
 
+  if (projects.length === 0) {
+    return (
+      <div className="p-8 text-center text-sm text-gray-500">
+        Chưa có dự án nào.
+      </div>
+    );
+  }
+
   return (
-    <div onClick={handleTableClick}>
+    <div onClick={handleTableClick} className="overflow-x-auto">
       <table className="w-full">
         <thead>
           <tr className={`border-b border-gray-200 ${compact ? '' : 'bg-gray-50'}`}>
@@ -154,16 +155,23 @@ export default function ProjectTable({ projects = [], compact = false, onView, o
             <tr
               key={project._id}
               className="border-b border-gray-50 hover:bg-gray-50 transition-colors cursor-pointer"
-              onClick={() => {
-                /* TODO: Navigate to project detail */
-                console.log('TODO: View project', project._id);
-              }}
+              onClick={() => navigate(`/dashboard/projects/${project._id}`)}
             >
               <td className="px-5 py-4">
                 <div className="flex items-center gap-3">
-                  <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${LOGO_COLORS[index % LOGO_COLORS.length]} flex items-center justify-center text-white text-xs font-bold flex-shrink-0`}>
-                    {project.logoInitials}
-                  </div>
+                  {project.logoUrl ? (
+                    <img
+                      src={project.logoUrl}
+                      alt={project.projectName}
+                      className="w-10 h-10 rounded-lg object-cover flex-shrink-0 border border-gray-200"
+                    />
+                  ) : (
+                    <div
+                      className={`w-10 h-10 rounded-lg bg-gradient-to-br ${LOGO_COLORS[index % LOGO_COLORS.length]} flex items-center justify-center text-white text-xs font-bold flex-shrink-0`}
+                    >
+                      {project.logoInitials || getInitials(project.projectName)}
+                    </div>
+                  )}
                   <div>
                     <p className="text-sm font-semibold text-gray-900">{project.projectName}</p>
                     <p className="text-xs text-gray-400">{project.companyName}</p>
@@ -172,9 +180,9 @@ export default function ProjectTable({ projects = [], compact = false, onView, o
               </td>
               {!compact && (
                 <>
-                  <td className="px-5 py-4 text-sm text-gray-600">{project.location}</td>
+                  <td className="px-5 py-4 text-sm text-gray-600">{project.location || '—'}</td>
                   <td className="px-5 py-4">
-                    <span className="text-sm font-medium text-emerald-700">{project.salary}</span>
+                    <span className="text-sm font-medium text-emerald-700">{project.salary || 'Thỏa thuận'}</span>
                   </td>
                   <td className="px-5 py-4">
                     <div className="flex gap-1 flex-wrap">
@@ -191,18 +199,19 @@ export default function ProjectTable({ projects = [], compact = false, onView, o
                 </>
               )}
               <td className="px-5 py-4">
-                <ProjectStatusBadge status={project.status} />
+                <ProjectStatusBadge status={project.status || 'recruiting'} />
               </td>
               <td className="px-5 py-4">
-                <MemberAvatars count={project.memberCount} />
+                <MemberAvatars count={project.memberCount || 0} />
               </td>
-              <td className="px-5 py-4 text-sm text-gray-500">{project.postedAt}</td>
+              <td className="px-5 py-4 text-sm text-gray-500">{formatDate(project.postedAt)}</td>
               {!compact && (
                 <td className="px-5 py-4 text-center" onClick={(e) => e.stopPropagation()}>
                   <ActionMenu
                     projectId={project._id}
                     isOpen={openMenuId === project._id}
                     onToggle={() => handleToggleMenu(project._id)}
+                    onDelete={onDelete}
                   />
                 </td>
               )}

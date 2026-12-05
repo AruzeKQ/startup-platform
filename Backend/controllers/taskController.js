@@ -101,8 +101,22 @@ const updateTask = async (req, res) => {
             return res.status(404).send({ message: 'Project not found' });
         }
 
-        if (existProject.owner.toString() !== req.user._id.toString()) {
+        const isOwner = existProject.owner.toString() === req.user._id.toString();
+        const isAssignee = existTask.asignee && existTask.asignee.toString() === req.user._id.toString();
+
+        if (!isOwner && !isAssignee) {
             return res.status(403).send({ message: 'Access denied' });
+        }
+
+        if (!isOwner) {
+            // Thành viên được giao task chỉ được phép cập nhật trạng thái của task đó
+            const validStatus = ['In progress', 'Finished'];
+            if (status === undefined || !validStatus.includes(status)) {
+                return res.status(400).send({ message: 'Invalid status' });
+            }
+            existTask.status = status;
+            await existTask.save();
+            return res.status(200).send({ message: 'Task updated successfully', task: existTask });
         }
 
         if (asignee !== undefined) {

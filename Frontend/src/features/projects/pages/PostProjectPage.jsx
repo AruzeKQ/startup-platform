@@ -14,7 +14,7 @@ export default function PostProjectPage() {
                     </p>
                 </div>
 
-                {/* Form do bạn tự viết logic */}
+                {/* Form */}
                 <PostProjectForm />
 
             </div>

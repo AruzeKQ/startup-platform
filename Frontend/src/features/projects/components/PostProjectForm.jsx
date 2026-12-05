@@ -7,7 +7,8 @@ export default function PostProjectForm() {
     const navigate = useNavigate();
     const [selectedTags, setSelectedTags] = useState([]);
     const [status, setStatus] = useState(false);
-    const [file, setFile] = useState(null);
+    const [submitting, setSubmitting] = useState(false);
+    const [error, setError] = useState('');
 
     const handleSelectTag = (tag) => {
         setSelectedTags((prev) => {
@@ -25,13 +26,19 @@ export default function PostProjectForm() {
     const handleSubmitForm = async (e) => {
         e.preventDefault();
         try {
+            setSubmitting(true);
+            setError('');
             const formData = new FormData(e.target);
-            selectedTags.forEach(tag => formData.append('tags', JSON.stringify(tag)));
-            const response = await projectApi.postProject(formData);
-            console.log("Đã đẩy data lên thành công!!!")
+            if (selectedTags.length > 0) {
+                formData.append('tags', JSON.stringify(selectedTags));
+            }
+            await projectApi.postProject(formData);
             setStatus(true);
-        } catch (error) {
-            console.error(`Đang bị lỗi rồi ${error}`)
+        } catch (err) {
+            console.error(`Đang bị lỗi rồi ${err}`);
+            setError(err.message || 'Đăng dự án thất bại, vui lòng thử lại.');
+        } finally {
+            setSubmitting(false);
         }
     }
 
@@ -45,6 +52,11 @@ export default function PostProjectForm() {
             </div>
 
             <form onSubmit={handleSubmitForm} className="space-y-5">
+                {error && (
+                    <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700">
+                        {error}
+                    </div>
+                )}
                 {/* Logo */}
                 <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -69,6 +81,7 @@ export default function PostProjectForm() {
                     <input
                         type="text"
                         required
+                        minLength={5}
                         name='projectName'
                         placeholder="VD: Nền tảng quản lý chi tiêu cá nhân"
                         className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm transition-all"
@@ -181,9 +194,10 @@ export default function PostProjectForm() {
                     </button>
                     <button
                         type="submit"
-                        className="flex-1 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg transition-colors text-sm shadow-sm cursor-pointer"
+                        disabled={submitting}
+                        className="flex-1 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg transition-colors text-sm shadow-sm cursor-pointer disabled:opacity-50"
                     >
-                        Đăng dự án
+                        {submitting ? 'Đang đăng...' : 'Đăng dự án'}
                     </button>
                 </div>
 

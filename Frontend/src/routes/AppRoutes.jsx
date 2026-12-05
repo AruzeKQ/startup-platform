@@ -23,6 +23,8 @@ import PostProjectPage from '../features/projects/pages/PostProjectPage';
 import DashboardOverviewPage from '../features/dashboard/pages/DashboardOverviewPage';
 import MyProjectsPage from '../features/dashboard/pages/MyProjectsPage';
 import ProjectDetailPage from '../features/dashboard/pages/ProjectDetailPage';
+import ApplicantsPage from '../features/dashboard/pages/ApplicantsPage';
+import SettingsPage from '../features/dashboard/pages/SettingsPage';
 
 export default function AppRoutes() {
   return (
@@ -78,6 +80,22 @@ export default function AppRoutes() {
           element={
             <DashboardLayout>
               <ProjectDetailPage />
+            </DashboardLayout>
+          }
+        />
+        <Route
+          path="/dashboard/applicants"
+          element={
+            <DashboardLayout>
+              <ApplicantsPage />
+            </DashboardLayout>
+          }
+        />
+        <Route
+          path="/dashboard/settings"
+          element={
+            <DashboardLayout>
+              <SettingsPage />
             </DashboardLayout>
           }
         />
