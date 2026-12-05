@@ -8,25 +8,67 @@ import ProjectFilter from '../components/ProjectFilter';
 export default function ProjectListPage() {
   const [selectedProject, setSelectedProject] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [projects, setProjects] = useState([])
+  const [projects, setProjects] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const [searchInput, setSearchInput] = useState('');
+  const [appliedFilters, setAppliedFilters] = useState({ q: '', location: '' });
 
   useEffect(() => {
+    let isCancelled = false;
+
     const fetchData = async () => {
       try {
-        const response = await projectApi.getProject();
-        setProjects(response);
-        console.log(response);
-      } catch (error) {
-        console.log("Đã xảy ra lỗi khi lấy data về", error);
+        setLoading(true);
+        setError('');
+        const response = await projectApi.getProject(appliedFilters);
+        if (!isCancelled) {
+          setProjects(Array.isArray(response) ? response : []);
+        }
+      } catch (err) {
+        if (!isCancelled) {
+          setError('Không thể tải danh sách dự án. Vui lòng thử lại sau.');
+          console.log("Đã xảy ra lỗi khi lấy data về", err);
+        }
+      } finally {
+        if (!isCancelled) {
+          setLoading(false);
+        }
       }
-    }
+    };
+
     fetchData();
-  }, [])
+    return () => {
+      isCancelled = true;
+    };
+  }, [appliedFilters]);
 
   const handleOpenApplyModal = (project) => {
     setSelectedProject(project);
     setIsModalOpen(true);
   };
+
+  const handleSearchSubmit = () => {
+    setAppliedFilters((prev) => ({
+      ...prev,
+      q: searchInput.trim(),
+    }));
+  };
+
+  const handleLocationChange = (newLocation) => {
+    setAppliedFilters({
+      q: searchInput.trim(),
+      location: newLocation,
+    });
+  };
+
+  const handleResetFilters = () => {
+    setSearchInput('');
+    setAppliedFilters({ q: '', location: '' });
+  };
+
+  const hasActiveFilter = Boolean(searchInput.trim() || appliedFilters.q || appliedFilters.location);
 
   return (
     <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8">
@@ -39,27 +81,57 @@ export default function ProjectListPage() {
         </div>
 
         {/* Component Filter đã được tách ra */}
-        <ProjectFilter />
+        <ProjectFilter
+          search={searchInput}
+          location={appliedFilters.location}
+          onSearchChange={setSearchInput}
+          onLocationChange={handleLocationChange}
+          onSubmit={handleSearchSubmit}
+          onReset={handleResetFilters}
+          hasActiveFilter={hasActiveFilter}
+        />
 
-        {/* Project Grid mapping Component ProjectCard */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {
-            projects.map((project) => (
+        {error && (
+          <div className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700 text-center">
+            {error}
+          </div>
+        )}
+
+        {loading ? (
+          <div className="text-center py-12 text-gray-500 text-sm">
+            Đang tải danh sách dự án...
+          </div>
+        ) : projects.length === 0 ? (
+          <div className="bg-white rounded-xl border border-gray-200 p-10 text-center">
+            <p className="text-gray-600 font-medium">Không tìm thấy dự án nào phù hợp.</p>
+            {hasActiveFilter && (
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="mt-4 px-4 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 font-medium rounded-lg text-sm transition-colors cursor-pointer"
+              >
+                Xem tất cả dự án
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {projects.map((project) => (
               <ProjectCard
                 key={project._id}
                 project={project}
                 onApply={handleOpenApplyModal}
               />
-            ))
-          }
-        </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Modal Component */}
       <ApplyModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        projectTitle={selectedProject?.title}
+        project={selectedProject}
       />
     </div>
   );

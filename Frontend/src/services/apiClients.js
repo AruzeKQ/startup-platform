@@ -34,6 +34,18 @@ async function fetchClient(endpoint, { method = 'GET', data, ...customConfig } =
 
         if (!response.ok) {
             const errorText = typeof result === 'object' ? (result.message || JSON.stringify(result)) : result;
+            const isInvalidToken =
+                response.status === 401 ||
+                (response.status === 400 && typeof errorText === 'string' && errorText.toLowerCase().includes('invalid token'));
+
+            if (isInvalidToken && typeof window !== 'undefined') {
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+                if (window.location.pathname !== '/login') {
+                    window.location.href = '/login';
+                }
+            }
+
             throw new Error(`HTTP ${response.status}: ${errorText}`)
         }
 

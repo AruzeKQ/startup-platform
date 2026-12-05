@@ -10,6 +10,7 @@ const taskRouter = require('./routes/taskRoutes');
 const memberListRouter = require('./routes/memberListRoute');
 const documentRouter = require('./routes/documentRoute');
 const reviewRouter = require('./routes/reviewRoutes');
+const applicationRouter = require('./routes/applicationRoutes');
 const multer = require('multer');
 const app = express();
 
@@ -36,6 +37,8 @@ app.use('/api', memberListRouter);
 app.use('/api', documentRouter);
 //reviews router
 app.use('/api/reviews', reviewRouter);
+//applications router
+app.use('/api', applicationRouter);
 //connect to mongodb local 
 mongoose.connect(process.env.DB_URL)
     .then(() => console.log('connected to mongodb'))

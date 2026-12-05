@@ -1,10 +1,31 @@
 const { Project, projectValidate } = require('../models/project');
+const { memberList } = require('../models/memberList');
 const { uploadToCloudinary } = require('../config/cloudinary');
+
+const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const getAllProjects = async (req, res) => {
     try {
-        const projects = await Project.find().populate('owner', 'name email').sort({ _id: -1 });
-        res.status(200).send(projects);
+        const { q, location } = req.query;
+        const query = {};
+
+        if (typeof q === 'string' && q.trim()) {
+            const regex = new RegExp(escapeRegex(q.trim()), 'i');
+            query.$or = [
+                { projectName: regex },
+                { companyName: regex },
+                { description: regex },
+                { tags: regex },
+            ];
+        }
+
+        if (typeof location === 'string' && location.trim()) {
+            query.location = location.trim();
+        }
+
+        const projects = await Project.find(query).populate('owner', 'name email').sort({ _id: -1 });
+        const activeProjects = projects.filter((p) => p.owner !== null);
+        res.status(200).send(activeProjects);
     } catch (error) {
         res.status(500).send({ message: error.message });
     }
@@ -24,7 +45,17 @@ const getProject = async (req, res) => {
 
 const getMyProjects = async (req, res) => {
     try {
-        const projects = await Project.find({ owner: req.user._id }).populate('owner', 'name email').sort({ _id: -1 });
+        const memberships = await memberList.find({ user: req.user._id }).select('project');
+        const memberProjectIds = memberships.map((m) => m.project);
+
+        const projects = await Project.find({
+            $or: [
+                { owner: req.user._id },
+                { _id: { $in: memberProjectIds } },
+            ],
+        })
+            .populate('owner', 'name email')
+            .sort({ _id: -1 });
         res.status(200).send(projects);
     } catch (error) {
         res.status(500).send({ message: error.message });

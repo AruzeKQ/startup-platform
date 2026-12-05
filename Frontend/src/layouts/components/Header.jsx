@@ -8,7 +8,8 @@ export default function Header() {
   console.log(user);
   console.log(token);
   const handleLogout = () => {
-    localStorage.clear();
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
     setUser(null);
     setToken(null);
     window.location.href = '/';
@@ -53,22 +54,21 @@ export default function Header() {
             {user ? (
               <>
                 <p className='text-sm font-semibold'>Hello con vợ, <strong>{user.name}</strong></p>
-                {user.role === 'startup' &&
-                  <>
-                    <NavLink
-                      to="/dashboard"
-                      className={({ isActive }) =>
-                        isActive
-                          ? "text-indigo-600 font-medium text-sm"
-                          : "text-gray-500 font-medium hover:text-indigo-600 transition-colors text-sm"
-                      }
-                    >
-                      Dashboard
-                    </NavLink>
-                    <Link to="/post-project" className="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-4 py-2 rounded-lg text-sm transition-colors shadow-sm">
-                      Đăng dự án
-                    </Link>
-                  </>}
+                <NavLink
+                  to="/dashboard"
+                  className={({ isActive }) =>
+                    isActive
+                      ? "text-indigo-600 font-medium text-sm"
+                      : "text-gray-500 font-medium hover:text-indigo-600 transition-colors text-sm"
+                  }
+                >
+                  {user.role === 'startup' ? 'Dashboard' : 'Dự án của tôi'}
+                </NavLink>
+                {user.role === 'startup' && (
+                  <Link to="/post-project" className="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-4 py-2 rounded-lg text-sm transition-colors shadow-sm">
+                    Đăng dự án
+                  </Link>
+                )}
                 <button
                   onClick={handleLogout}
                   className='text-sm text-gray-500 font-medium hover:text-red-600 transition-colors cursor-pointer'>
